@@ -7,172 +7,307 @@ import {
   View,
   ScrollView,
   SafeAreaView,
+  Image,
 } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
 
-interface HeaderProps {
-  text: string;
-  color: string;
-}
-
-function DynamicHeader({ text, color }: HeaderProps) {
-  return (
-    <Text style={[styles.headerText, { color }]}>
-      {text}
-    </Text>
-  );
-}
-
-interface Task {
+interface Contact {
   id: string;
+  name: string;
+  phone: string;
+  email: string;
+}
+
+interface GalleryItemProps {
+  url: string;
+  category: string;
+}
+
+function GalleryItem({ url }: GalleryItemProps) {
+  return (
+    <View style={styles.galleryItem}>
+      <Image source={{ uri: url }} style={styles.galleryImage} />
+    </View>
+  );
+}
+
+interface Review {
+  id: string;
+  rating: number;
   text: string;
-  completed: boolean;
-}
-
-interface TodoListProps {
-  tasks: Task[];
-  onToggleTask: (id: string) => void;
-}
-
-function TodoList({ tasks, onToggleTask }: TodoListProps) {
-  return (
-    <View style={styles.todoList}>
-      {tasks.map((task) => (
-        <Pressable
-          key={task.id}
-          onPress={() => onToggleTask(task.id)}
-          style={[
-            styles.todoItem,
-            task.completed && styles.todoItemCompleted,
-          ]}>
-          <Text
-            style={[
-              styles.todoText,
-              task.completed && styles.todoTextCompleted,
-            ]}>
-            {task.completed ? '✓ ' : '○ '}
-            {task.text}
-          </Text>
-        </Pressable>
-      ))}
-    </View>
-  );
-}
-
-interface ThemeContainerProps {
-  bgColor: string;
-  children: React.ReactNode;
-}
-
-function ThemeContainer({ bgColor, children }: ThemeContainerProps) {
-  return (
-    <View style={[styles.themeContainer, { backgroundColor: bgColor }]}>
-      {children}
-    </View>
-  );
 }
 
 export default function HomeScreen() {
-  const [headerText, setHeaderText] = useState('Привіт, React Native!');
-  const [headerColor, setHeaderColor] = useState('#007AFF');
+  const [activeTab, setActiveTab] = useState<'contacts' | 'gallery' | 'reviews'>('contacts');
 
-  const [tasks, setTasks] = useState<Task[]>([
-    { id: '1', text: 'Вивчити основи JSX', completed: true },
-    { id: '2', text: 'Створити власні компоненти', completed: false },
-    { id: '3', text: 'Налаштувати пропси та стан', completed: false },
+  const [contacts, setContacts] = useState<Contact[]>([
+    { id: '1', name: 'Олександр Коваленко', phone: '+380671234567', email: 'alex@example.com' },
+    { id: '2', name: 'Марія Шевченко', phone: '+380509876543', email: 'maria@example.com' },
   ]);
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
+  const [editingContactId, setEditingContactId] = useState<string | null>(null);
+  const [contactErrors, setContactErrors] = useState<{ name?: string; phone?: string; email?: string }>({});
 
-  const [isDarkMode, setIsDarkMode] = useState(false);
-
-  const toggleTask = (id: string) => {
-    setTasks(
-      tasks.map((t) => (t.id === id ? { ...t, completed: !t.completed } : t))
-    );
+  const validateContact = () => {
+    const errs: typeof contactErrors = {};
+    if (!name.trim()) errs.name = "Ім'я обов'язкове";
+    if (!phone.trim() || phone.length < 9) errs.phone = "Некоректний номер телефону (мін. 9 символів)";
+    if (!email.trim() || !email.includes('@')) errs.email = "Некоректна адреса електронної пошти";
+    setContactErrors(errs);
+    return Object.keys(errs).length === 0;
   };
 
-  const colors = [
-    { name: 'Синій', value: '#007AFF' },
-    { name: 'Зелений', value: '#34C759' },
-    { name: 'Червоний', value: '#FF3B30' },
-    { name: 'Помаранчевий', value: '#FF9500' },
+  const handleSaveContact = () => {
+    if (!validateContact()) return;
+
+    if (editingContactId) {
+      setContacts(contacts.map(c => c.id === editingContactId ? { id: editingContactId, name, phone, email } : c));
+      setEditingContactId(null);
+    } else {
+      setContacts([...contacts, { id: Date.now().toString(), name, phone, email }]);
+    }
+    setName('');
+    setPhone('');
+    setEmail('');
+    setContactErrors({});
+  };
+
+  const handleEditContact = (contact: Contact) => {
+    setEditingContactId(contact.id);
+    setName(contact.name);
+    setPhone(contact.phone);
+    setEmail(contact.email);
+    setContactErrors({});
+  };
+
+  const handleDeleteContact = (id: string) => {
+    setContacts(contacts.filter(c => c.id !== id));
+    if (editingContactId === id) {
+      setEditingContactId(null);
+      setName('');
+      setPhone('');
+      setEmail('');
+    }
+  };
+
+  const categories = ['Усі', 'Природа', 'Міста', 'Тварини'];
+  const [selectedCategory, setSelectedCategory] = useState('Усі');
+  const galleryData: GalleryItemProps[] = [
+    { url: 'https://images.unsplash.com/photo-1501854140801-50d01698950b?w=400&q=80', category: 'Природа' },
+    { url: 'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=400&q=80', category: 'Природа' },
+    { url: 'https://images.unsplash.com/photo-1449034446853-66c86144b0ad?w=400&q=80', category: 'Міста' },
+    { url: 'https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?w=400&q=80', category: 'Міста' },
+    { url: 'https://images.unsplash.com/photo-1484406566174-9da000fda645?w=400&q=80', category: 'Тварини' },
+    { url: 'https://images.unsplash.com/photo-1472491235688-bdc81a63246e?w=400&q=80', category: 'Тварини' },
   ];
 
-  const themeBgColor = isDarkMode ? '#1C1C1E' : '#FFFFFF';
-  const themeTextColor = isDarkMode ? '#FFFFFF' : '#000000';
-  const cardBgColor = isDarkMode ? '#2C2C2E' : '#F2F2F7';
+  const filteredGallery = selectedCategory === 'Усі'
+    ? galleryData
+    : galleryData.filter(item => item.category === selectedCategory);
+
+  const [reviews, setReviews] = useState<Review[]>([
+    { id: '1', rating: 5, text: 'Чудовий товар! Рекомендую всім.' },
+    { id: '2', rating: 4, text: 'Якість хороша, але доставка була трохи довгою.' },
+  ]);
+  const [rating, setRating] = useState(5);
+  const [reviewText, setReviewText] = useState('');
+  const [editingReviewId, setEditingReviewId] = useState<string | null>(null);
+
+  const handleSaveReview = () => {
+    if (!reviewText.trim()) return;
+
+    if (editingReviewId) {
+      setReviews(reviews.map(r => r.id === editingReviewId ? { id: editingReviewId, rating, text: reviewText } : r));
+      setEditingReviewId(null);
+    } else {
+      setReviews([...reviews, { id: Date.now().toString(), rating, text: reviewText }]);
+    }
+    setRating(5);
+    setReviewText('');
+  };
+
+  const handleEditReview = (review: Review) => {
+    setEditingReviewId(review.id);
+    setRating(review.rating);
+    setReviewText(review.text);
+  };
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: themeBgColor }]}>
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        
-        <View style={[styles.card, { backgroundColor: cardBgColor }]}>
-          <Text style={[styles.sectionTitle, { color: themeTextColor }]}>
-            1. Динамічний заголовок
-          </Text>
-          <DynamicHeader text={headerText} color={headerColor} />
-          
-          <TextInput
+    <SafeAreaView style={styles.safeArea}>
+      <View style={styles.tabBar}>
+        {(['contacts', 'gallery', 'reviews'] as const).map((tab) => (
+          <Pressable
+            key={tab}
+            onPress={() => setActiveTab(tab)}
             style={[
-              styles.input,
-              {
-                color: themeTextColor,
-                borderColor: isDarkMode ? '#3A3A3C' : '#E5E5EA',
-                backgroundColor: themeBgColor,
-              },
-            ]}
-            value={headerText}
-            onChangeText={setHeaderText}
-            placeholder="Введіть текст заголовка"
-            placeholderTextColor="#8E8E93"
-          />
-
-          <View style={styles.colorRow}>
-            {colors.map((c) => (
-              <Pressable
-                key={c.value}
-                onPress={() => setHeaderColor(c.value)}
-                style={[
-                  styles.colorButton,
-                  { backgroundColor: c.value },
-                  headerColor === c.value && styles.colorButtonActive,
-                ]}>
-                <Text style={styles.colorButtonText}>{c.name}</Text>
-              </Pressable>
-            ))}
-          </View>
-        </View>
-
-        <View style={[styles.card, { backgroundColor: cardBgColor }]}>
-          <Text style={[styles.sectionTitle, { color: themeTextColor }]}>
-            2. Список завдань (Props & State)
-          </Text>
-          <TodoList tasks={tasks} onToggleTask={toggleTask} />
-        </View>
-
-        <View style={[styles.card, { backgroundColor: cardBgColor }]}>
-          <Text style={[styles.sectionTitle, { color: themeTextColor }]}>
-            3. Перемикач теми
-          </Text>
-          
-          <ThemeContainer bgColor={isDarkMode ? '#000000' : '#E5E5EA'}>
-            <Text style={{ color: isDarkMode ? '#FFFFFF' : '#000000', marginBottom: Spacing.two }}>
-              Цей блок змінює свій фон
+              styles.tabButton,
+              activeTab === tab && styles.tabButtonActive,
+            ]}>
+            <Text style={[styles.tabLabel, activeTab === tab && styles.tabLabelActive]}>
+              {tab === 'contacts' ? 'Контакти' : tab === 'gallery' ? 'Галерея' : 'Відгуки'}
             </Text>
-            <Pressable
-              onPress={() => setIsDarkMode(!isDarkMode)}
-              style={({ pressed }) => [
-                styles.button,
-                { backgroundColor: isDarkMode ? '#FFFFFF' : '#000000' },
-                pressed && { opacity: 0.8 },
-              ]}>
-              <Text style={[styles.buttonText, { color: isDarkMode ? '#000000' : '#FFFFFF' }]}>
-                Увімкнути {isDarkMode ? 'світлу' : 'темну'} тему
-              </Text>
-            </Pressable>
-          </ThemeContainer>
-        </View>
+          </Pressable>
+        ))}
+      </View>
 
+      <ScrollView contentContainerStyle={styles.scrollContent}>
+        {activeTab === 'contacts' && (
+          <View style={styles.container}>
+            <Text style={styles.sectionTitle}>
+              {editingContactId ? 'Редагувати контакт' : 'Додати новий контакт'}
+            </Text>
+            
+            <View style={styles.form}>
+              <TextInput
+                style={styles.input}
+                placeholder="Ім'я"
+                value={name}
+                onChangeText={setName}
+              />
+              {contactErrors.name && <Text style={styles.errorText}>{contactErrors.name}</Text>}
+
+              <TextInput
+                style={styles.input}
+                placeholder="Телефон"
+                keyboardType="phone-pad"
+                value={phone}
+                onChangeText={setPhone}
+              />
+              {contactErrors.phone && <Text style={styles.errorText}>{contactErrors.phone}</Text>}
+
+              <TextInput
+                style={styles.input}
+                placeholder="Електронна пошта"
+                keyboardType="email-address"
+                value={email}
+                onChangeText={setEmail}
+              />
+              {contactErrors.email && <Text style={styles.errorText}>{contactErrors.email}</Text>}
+
+              <Pressable onPress={handleSaveContact} style={styles.button}>
+                <Text style={styles.buttonText}>
+                  {editingContactId ? 'Оновити контакт' : 'Зберегти контакт'}
+                </Text>
+              </Pressable>
+              
+              {editingContactId && (
+                <Pressable
+                  onPress={() => {
+                    setEditingContactId(null);
+                    setName('');
+                    setPhone('');
+                    setEmail('');
+                    setContactErrors({});
+                  }}
+                  style={[styles.button, styles.cancelButton]}>
+                  <Text style={styles.buttonText}>Скасувати</Text>
+                </Pressable>
+              )}
+            </View>
+
+            <Text style={styles.sectionTitle}>Список контактів</Text>
+            <View style={styles.list}>
+              {contacts.map((contact) => (
+                <View key={contact.id} style={styles.contactItem}>
+                  <View style={styles.contactInfo}>
+                    <Text style={styles.contactName}>{contact.name}</Text>
+                    <Text style={styles.contactDetails}>{contact.phone}</Text>
+                    <Text style={styles.contactDetails}>{contact.email}</Text>
+                  </View>
+                  <View style={styles.actionButtons}>
+                    <Pressable onPress={() => handleEditContact(contact)} style={styles.editButton}>
+                      <Text style={styles.actionButtonText}>Редаг.</Text>
+                    </Pressable>
+                    <Pressable onPress={() => handleDeleteContact(contact.id)} style={styles.deleteButton}>
+                      <Text style={styles.actionButtonText}>Видал.</Text>
+                    </Pressable>
+                  </View>
+                </View>
+              ))}
+            </View>
+          </View>
+        )}
+
+        {activeTab === 'gallery' && (
+          <View style={styles.container}>
+            <View style={styles.categoryRow}>
+              {categories.map((cat) => (
+                <Pressable
+                  key={cat}
+                  onPress={() => setSelectedCategory(cat)}
+                  style={[
+                    styles.categoryChip,
+                    selectedCategory === cat && styles.categoryChipActive,
+                  ]}>
+                  <Text style={[styles.categoryChipText, selectedCategory === cat && styles.categoryChipTextActive]}>
+                    {cat}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+
+            <View style={styles.galleryGrid}>
+              {filteredGallery.map((item, idx) => (
+                <GalleryItem key={idx} url={item.url} category={item.category} />
+              ))}
+            </View>
+          </View>
+        )}
+
+        {activeTab === 'reviews' && (
+          <View style={styles.container}>
+            <Text style={styles.sectionTitle}>
+              {editingReviewId ? 'Редагувати відгук' : 'Залишити відгук про товар'}
+            </Text>
+
+            <View style={styles.form}>
+              <View style={styles.starsRow}>
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <Pressable key={star} onPress={() => setRating(star)}>
+                    <Text style={[styles.starIcon, rating >= star && styles.starIconActive]}>
+                      ★
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+
+              <TextInput
+                style={[styles.input, styles.textArea]}
+                placeholder="Ваш відгук..."
+                multiline
+                numberOfLines={4}
+                value={reviewText}
+                onChangeText={setReviewText}
+              />
+
+              <Pressable onPress={handleSaveReview} style={styles.button}>
+                <Text style={styles.buttonText}>
+                  {editingReviewId ? 'Оновити відгук' : 'Надіслати відгук'}
+                </Text>
+              </Pressable>
+            </View>
+
+            <Text style={styles.sectionTitle}>Відгуки покупців</Text>
+            <View style={styles.list}>
+              {reviews.map((rev) => (
+                <View key={rev.id} style={styles.reviewItem}>
+                  <View style={styles.reviewHeader}>
+                    <Text style={styles.reviewStars}>
+                      {'★'.repeat(rev.rating)}{'☆'.repeat(5 - rev.rating)}
+                    </Text>
+                    <Pressable onPress={() => handleEditReview(rev)} style={styles.editReviewLink}>
+                      <Text style={styles.editReviewLinkText}>Редагувати</Text>
+                    </Pressable>
+                  </View>
+                  <Text style={styles.reviewText}>{rev.text}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -181,85 +316,217 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
+    backgroundColor: '#F8F9FA',
+  },
+  tabBar: {
+    flexDirection: 'row',
+    backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E9ECEF',
+  },
+  tabButton: {
+    flex: 1,
+    paddingVertical: Spacing.two + 4,
+    alignItems: 'center',
+  },
+  tabButtonActive: {
+    borderBottomWidth: 3,
+    borderBottomColor: '#007AFF',
+  },
+  tabLabel: {
+    color: '#6C757D',
+    fontWeight: '600',
+    fontSize: 14,
+  },
+  tabLabelActive: {
+    color: '#007AFF',
   },
   scrollContent: {
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    gap: Spacing.four,
-  },
-  card: {
-    borderRadius: Spacing.three,
     padding: Spacing.three,
+  },
+  container: {
     gap: Spacing.three,
   },
   sectionTitle: {
-    fontSize: 16,
+    fontSize: 18,
     fontWeight: '700',
-    opacity: 0.8,
+    color: '#212529',
+    marginTop: Spacing.two,
   },
-  headerText: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    textAlign: 'center',
-    marginVertical: Spacing.one,
+  form: {
+    backgroundColor: '#FFFFFF',
+    padding: Spacing.three,
+    borderRadius: Spacing.two,
+    gap: Spacing.two,
+    borderWidth: 1,
+    borderColor: '#E9ECEF',
   },
   input: {
-    height: 44,
+    height: 48,
     borderWidth: 1,
-    borderRadius: Spacing.two,
+    borderColor: '#CED4DA',
+    borderRadius: Spacing.one + 2,
     paddingHorizontal: Spacing.two,
     fontSize: 16,
+    color: '#495057',
+    backgroundColor: '#F8F9FA',
   },
-  colorRow: {
+  textArea: {
+    height: 100,
+    textAlignVertical: 'top',
+    paddingVertical: Spacing.two,
+  },
+  errorText: {
+    color: '#DC3545',
+    fontSize: 13,
+    marginTop: -4,
+    marginLeft: 2,
+  },
+  button: {
+    backgroundColor: '#007AFF',
+    height: 48,
+    borderRadius: Spacing.one + 2,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: Spacing.one,
+  },
+  cancelButton: {
+    backgroundColor: '#6C757D',
+  },
+  buttonText: {
+    color: '#FFFFFF',
+    fontWeight: '600',
+    fontSize: 16,
+  },
+  list: {
+    gap: Spacing.two,
+  },
+  contactItem: {
+    backgroundColor: '#FFFFFF',
+    padding: Spacing.three,
+    borderRadius: Spacing.two,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#E9ECEF',
+  },
+  contactInfo: {
+    flex: 1,
+    gap: 2,
+  },
+  contactName: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#212529',
+  },
+  contactDetails: {
+    fontSize: 14,
+    color: '#6C757D',
+  },
+  actionButtons: {
     flexDirection: 'row',
     gap: Spacing.one,
   },
-  colorButton: {
-    flex: 1,
-    height: 36,
-    borderRadius: Spacing.two,
-    justifyContent: 'center',
-    alignItems: 'center',
+  editButton: {
+    backgroundColor: '#FFC107',
+    paddingVertical: Spacing.one + 2,
+    paddingHorizontal: Spacing.two,
+    borderRadius: Spacing.one,
   },
-  colorButtonActive: {
-    borderWidth: 2,
-    borderColor: '#FFFFFF',
+  deleteButton: {
+    backgroundColor: '#DC3545',
+    paddingVertical: Spacing.one + 2,
+    paddingHorizontal: Spacing.two,
+    borderRadius: Spacing.one,
   },
-  colorButtonText: {
-    color: '#FFFFFF',
-    fontWeight: 'bold',
+  actionButtonText: {
+    color: '#212529',
+    fontWeight: '600',
     fontSize: 12,
   },
-  todoList: {
+  categoryRow: {
+    flexDirection: 'row',
+    gap: Spacing.one,
+    flexWrap: 'wrap',
+    marginBottom: Spacing.one,
+  },
+  categoryChip: {
+    paddingVertical: Spacing.one + 2,
+    paddingHorizontal: Spacing.three,
+    borderRadius: Spacing.four,
+    backgroundColor: '#E9ECEF',
+  },
+  categoryChipActive: {
+    backgroundColor: '#007AFF',
+  },
+  categoryChipText: {
+    color: '#495057',
+    fontWeight: '600',
+    fontSize: 13,
+  },
+  categoryChipTextActive: {
+    color: '#FFFFFF',
+  },
+  galleryGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: Spacing.two,
+    justifyContent: 'space-between',
   },
-  todoItem: {
-    padding: Spacing.two,
+  galleryItem: {
+    width: '47%',
+    aspectRatio: 1,
     borderRadius: Spacing.two,
-    backgroundColor: 'rgba(0, 0, 0, 0.05)',
+    overflow: 'hidden',
+    backgroundColor: '#E9ECEF',
   },
-  todoItemCompleted: {
-    opacity: 0.6,
+  galleryImage: {
+    width: '100%',
+    height: '100%',
   },
-  todoText: {
-    fontSize: 16,
+  starsRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: Spacing.one,
+    marginBottom: Spacing.one,
   },
-  todoTextCompleted: {
-    textDecorationLine: 'line-through',
+  starIcon: {
+    fontSize: 32,
+    color: '#DEE2E6',
   },
-  themeContainer: {
+  starIconActive: {
+    color: '#FFC107',
+  },
+  reviewItem: {
+    backgroundColor: '#FFFFFF',
     padding: Spacing.three,
     borderRadius: Spacing.two,
+    borderWidth: 1,
+    borderColor: '#E9ECEF',
+    gap: Spacing.one,
+  },
+  reviewHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 120,
   },
-  button: {
-    paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    borderRadius: Spacing.two,
+  reviewStars: {
+    color: '#FFC107',
+    fontSize: 16,
+    letterSpacing: 2,
   },
-  buttonText: {
+  editReviewLinkText: {
+    color: '#007AFF',
+    fontSize: 13,
     fontWeight: '600',
+  },
+  editReviewLink: {
+    padding: 2,
+  },
+  reviewText: {
+    fontSize: 15,
+    color: '#495057',
+    lineHeight: 20,
   },
 });
